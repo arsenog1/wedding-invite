@@ -176,7 +176,6 @@ body::after{content:none!important}
       <label for="wn">Your name</label><input type="text" id="wn" required maxlength="40" autocomplete="name">
       <label for="wm">Your message</label><textarea id="wm" required maxlength="300"></textarea>
       <button class="btn" type="submit">Post wish</button>
-      <button class="btn alt" type="button" id="wa">Send on WhatsApp</button>
     </form>
     <div id="wishes"></div>
   </div>
@@ -233,13 +232,6 @@ $('wf').addEventListener('submit',function(e){e.preventDefault();
   var w={n:$('wn').value.trim(),m:$('wm').value.trim()};if(!w.n||!w.m)return;
   wishes.unshift(w);render();$('wf').reset();
   fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(w)}).then(load).catch(function(){try{localStorage.setItem('wishes',JSON.stringify(wishes))}catch(x){}});
-});
-// WhatsApp: opens a chat with the wish prefilled (change the number below, country code, digits only)
-var WA_NUMBER='923391118396';
-$('wa').addEventListener('click',function(){
-  var n=$('wn').value.trim(),m=$('wm').value.trim();
-  if(!n||!m){$('wf').reportValidity();return}
-  window.open('https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent('Wishes for Shehzer & Hadiqa\n\n'+m+'\n\n- '+n),'_blank','noopener');
 });
 })();
 </script>
