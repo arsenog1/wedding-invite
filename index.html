@@ -177,6 +177,7 @@ body::after{content:none!important}
       <label for="wm">Your message</label><textarea id="wm" required maxlength="300"></textarea>
       <button class="btn" type="submit">Post wish</button>
     </form>
+    <p id="ws" style="color:var(--muted);font-size:14px;margin:10px 0 0" role="status"></p>
     <div id="wishes"></div>
   </div>
 </section>
@@ -185,7 +186,7 @@ body::after{content:none!important}
   <div class="card center">
     <h2 class="sectitle">RSVP</h2>
     <p style="margin:6px 0 0">Sayyed Shozib Abbas</p>
-    <p style="margin:0"><a href="tel:+923391118396" style="color:var(--maroon);font-weight:500;text-decoration:none">+92 339 111 8396</a></p>
+    <p style="margin:0"><a href="tel:+923319849845" style="color:var(--maroon);font-weight:500;text-decoration:none">+92 331 9849845</a></p>
     <a class="btn" href="https://maps.app.goo.gl/Fjs2uyTDAM7T68GD8" target="_blank" rel="noopener">Open venue in Maps</a>
   </div>
 </section>
@@ -221,17 +222,20 @@ seal.addEventListener('click',function(){
   $('hint').textContent=o?V+' again to close':V+' the seal to open your invitation';
   if(o){petals();playSong();setTimeout(function(){unroll.scrollIntoView({behavior:'smooth',block:'start'})},450)}
 });
-// wishes (shared via /api/wishes, falls back to this device if the API is unreachable)
-var API='/api/wishes',wishes=[];
-try{var s=JSON.parse(localStorage.getItem('wishes')||'null');if(s&&s.length)wishes=s}catch(e){}
-function render(){var box=$('wishes');box.textContent='';wishes.forEach(function(w){var d=document.createElement('div');d.className='wish';var b=document.createElement('b');b.textContent=w.n;var p=document.createElement('p');p.textContent=w.m;d.appendChild(b);d.appendChild(p);box.appendChild(d)})}
-render();
-function load(){fetch(API,{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject()}).then(function(a){if(Array.isArray(a)){wishes=a;render();try{localStorage.setItem('wishes',JSON.stringify(a))}catch(x){}}}).catch(function(){})}
-load();setInterval(load,30000);
+// wishes: shared list from /api/wishes; unsent wishes are kept on this device until they save
+var API='/api/wishes',wishes=[],pending=[];
+try{var pp=JSON.parse(localStorage.getItem('pendingWishes')||'[]');if(Array.isArray(pp))pending=pp}catch(e){}
+function savePending(){try{localStorage.setItem('pendingWishes',JSON.stringify(pending))}catch(x){}}
+function status(t){var el=$('ws');if(el)el.textContent=t||''}
+function render(){var box=$('wishes');box.textContent='';pending.concat(wishes).forEach(function(w){var d=document.createElement('div');d.className='wish';var b=document.createElement('b');b.textContent=w.n;var p=document.createElement('p');p.textContent=w.m;d.appendChild(b);d.appendChild(p);box.appendChild(d)})}
+function load(){fetch(API,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(a){if(!Array.isArray(a))throw new Error('bad data');wishes=a;render();if(!pending.length)status('')}).catch(function(e){status("Couldn't load everyone's wishes ("+e.message+").")})}
+function send(w){return fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(w)}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);pending=pending.filter(function(x){return x!==w});savePending();status('');})}
+render();load();setInterval(load,30000);
+pending.slice().forEach(function(w){send(w).then(load).catch(function(){})});
 $('wf').addEventListener('submit',function(e){e.preventDefault();
   var w={n:$('wn').value.trim(),m:$('wm').value.trim()};if(!w.n||!w.m)return;
-  wishes.unshift(w);render();$('wf').reset();
-  fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(w)}).then(load).catch(function(){try{localStorage.setItem('wishes',JSON.stringify(wishes))}catch(x){}});
+  pending.unshift(w);savePending();render();$('wf').reset();
+  send(w).then(load).catch(function(err){status("Your wish isn't saved for everyone yet ("+err.message+"). It will retry next time you open the page.")});
 });
 })();
 </script>
